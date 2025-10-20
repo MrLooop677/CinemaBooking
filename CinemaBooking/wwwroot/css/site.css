@@ -1,4 +1,4 @@
-html {
+﻿html {
   font-size: 14px;
 }
 
@@ -28,4 +28,31 @@ body {
 
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
+}
+
+/*--------------------------------button Create -------------------------------------*/
+.icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: white; /* الخلفية البيضاء توضح اللون */
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    transition: all 0.3s ease;
+    text-decoration: none;
+}
+
+    .icon-btn:hover {
+        transform: rotate(90deg);
+        background-color: #e7f1ff; /* لون خفيف عند المرور */
+    }
+
+.icon-plus {
+    stroke: #0d6efd; /* لون أزرق أساسي */
+    fill: none;
+    transition: all 0.3s ease;
+}
+
+.icon-btn:hover .icon-plus {
+    stroke: #0b5ed7; /* أزرق أغمق شوية عند hover */
+    fill: #0d6efd20; /* لمسة شفافة خفيفة */
 }
