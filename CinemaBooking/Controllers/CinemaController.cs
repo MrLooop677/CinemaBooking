@@ -1,109 +1,58 @@
-﻿using CinemaBooking.DataAccess;
 using CinemaBooking.Models;
+using CinemaBooking.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using System.Threading.Tasks;
 
 namespace CinemaBooking.Controllers
 {
     public class CinemaController : Controller
     {
-        ApplicationDbContext _Context = new ApplicationDbContext();
+        private readonly ICinemaService _cinemaService;
 
-        public IActionResult Index()
+        public CinemaController(ICinemaService cinemaService)
         {
-            var cinemas = _Context.Cinemas.ToList();
+            _cinemaService = cinemaService;
+        }
+
+        public async Task<IActionResult> Index()
+        {
+            var cinemas = await _cinemaService.GetAllAsync();
             return View(cinemas);
         }
 
         [HttpGet]
-        public IActionResult Create()
-        {
-            return View();
-        }
+        public IActionResult Create() => View();
 
         [HttpPost]
-        public IActionResult Create(Cinema cinema, IFormFile Image)
+        public async Task<IActionResult> Create(Cinema cinema, IFormFile? Image)
         {
+            if (!ModelState.IsValid) return View(cinema);
 
-            if (Image != null && Image.Length > 0)
-            {
-                var fileName = Guid.NewGuid().ToString() + Path.GetExtension(Image.FileName);
-                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images/Cinemas", fileName);
-
-                using (var stream = System.IO.File.Create(filePath))
-                {
-                    Image.CopyTo(stream);
-                }
-
-                cinema.Image = fileName;
-            }
-
-            _Context.Cinemas.Add(cinema);
-            _Context.SaveChanges();
-
-            return RedirectToAction("Index");
+            await _cinemaService.CreateAsync(cinema, Image);
+            return RedirectToAction(nameof(Index));
         }
 
         [HttpGet]
-        public IActionResult Edit(int id)
+        public async Task<IActionResult> Edit(int id)
         {
-            var cinema = _Context.Cinemas.FirstOrDefault(c => c.Id == id);
-            if (cinema == null)
-                return NotFound();
-
+            var cinema = await _cinemaService.GetByIdAsync(id);
+            if (cinema == null) return NotFound();
             return View(cinema);
         }
 
         [HttpPost]
-        public IActionResult Edit(Cinema cinema, IFormFile Image)
+        public async Task<IActionResult> Edit(Cinema cinema, IFormFile? Image)
         {
-            var existingCinema = _Context.Cinemas.FirstOrDefault(c => c.Id == cinema.Id);
-            if (existingCinema == null)
-                return NotFound();
+            if (!ModelState.IsValid) return View(cinema);
 
-            existingCinema.Name = cinema.Name;
-
-            if (Image != null && Image.Length > 0)
-            {
-                if (!string.IsNullOrEmpty(existingCinema.Image))
-                {
-                    var oldPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images/Cinemas", existingCinema.Image);
-                    if (System.IO.File.Exists(oldPath))
-                        System.IO.File.Delete(oldPath);
-                }
-
-                var fileName = Guid.NewGuid().ToString() + Path.GetExtension(Image.FileName);
-                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images/Cinemas", fileName);
-                using (var stream = System.IO.File.Create(filePath))
-                {
-                    Image.CopyTo(stream);
-                }
-
-                existingCinema.Image = fileName;
-            }
-
-            _Context.Cinemas.Update(existingCinema);
-            _Context.SaveChanges();
-
-            return RedirectToAction("Index");
+            await _cinemaService.UpdateAsync(cinema, Image);
+            return RedirectToAction(nameof(Index));
         }
 
-        public IActionResult Delete(int id)
+        public async Task<IActionResult> Delete(int id)
         {
-            var cinema = _Context.Cinemas.FirstOrDefault(c => c.Id == id);
-            if (cinema != null)
-            {
-                if (!string.IsNullOrEmpty(cinema.Image))
-                {
-                    var path = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images/Cinemas", cinema.Image);
-                    if (System.IO.File.Exists(path))
-                        System.IO.File.Delete(path);
-                }
-
-                _Context.Cinemas.Remove(cinema);
-                _Context.SaveChanges();
-            }
-
-            return RedirectToAction("Index");
+            await _cinemaService.DeleteAsync(id);
+            return RedirectToAction(nameof(Index));
         }
     }
 }
