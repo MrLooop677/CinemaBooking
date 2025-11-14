@@ -42,7 +42,7 @@ namespace CinemaBooking
 
             var app = builder.Build();
 
-            //StripeConfiguration.ApiKey = "sk_test_51SSNDKROK5tMxDYnvA5TpsKplcMdr0SUGhgDDZykuEWmL1thXuFRWBkHiCzVBFeLNVv76VWxoUYFSJhPb2moXCHy0017smpmKH";
+
 
 
             var scope = app.Services.CreateScope();
