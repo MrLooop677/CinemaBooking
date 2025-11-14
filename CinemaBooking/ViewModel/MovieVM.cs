@@ -1,5 +1,6 @@
 ﻿using CinemaBooking.Models;
 
+
 namespace CinemaBooking.ViewModel
 {
     public class MovieVM

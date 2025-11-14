@@ -1,0 +1,81 @@
+﻿@using CinemaBooking.Models
+@model Actor
+
+@{
+	ViewData["Title"] = "Add New Actor";
+}
+
+<div data-aos="fade-up" class="container my-5">
+	<div class="card shadow border-0 rounded-4">
+		<div class="card-header bg-primary text-white fw-bold fs-5">
+			Add New Actor
+		</div>
+		<div class="card-body">
+			<form id="ActorForm" asp-action="Create" asp-controller="Actor" method="post" enctype="multipart/form-data">
+
+				<div class="mb-3">
+					<label class="form-label fw-semibold">Actor Name *</label>
+					<input asp-for="Name" class="form-control" placeholder="Enter actor name" />
+					<span asp-validation-for="Name" class="text-danger"></span>
+				</div>
+
+				<div class="mb-3">
+					<label class="form-label fw-semibold">Image *</label>
+					<input type="file" name="Image" class="form-control" required />
+				</div>
+
+				<button type="submit" class="btn btn-success px-4">Save</button>
+				<a asp-action="Index" asp-controller="Actor" class="btn btn-secondary px-4">Cancel</a>
+			</form>
+		</div>
+	</div>
+</div>
+<script>
+	document.getElementById(".ActorForm").addEventListener("submit", function (e) {
+		e.preventDefault(); // منع الإرسال التلقائي
+
+		// جلب القيم من الفورم
+		const name = document.getElementById("Name").value.trim();
+		const image = document.getElementById("Image").files.length;
+
+		// التحقق إن الحقول متعبيه
+		if (name === "" || image === 0) {
+			// ما يظهرش Swal هنا، بس نمنع الإرسال
+			return;
+		}
+
+		// لو الاتنين تمام يبدأ Swal
+		Swal.fire({
+			title: "Are you sure you want to save this Cinema?",
+			text: "The Cinema will be saved now",
+			icon: "question",
+			showCancelButton: true,
+			confirmButtonText: "Yes, save it",
+			cancelButtonText: "Cancel"
+		}).then((result) => {
+			if (result.isConfirmed) {
+				Swal.fire({
+					title: "Saved successfully",
+					text: "The Cinema has been added",
+					icon: "success",
+					timer: 2000,
+					showConfirmButton: false,
+					willClose: () => {
+						e.target.submit(); // إرسال الفورم بعد نجاح الرسالة
+					}
+				});
+			} else {
+				Swal.fire({
+					title: "Cancelled",
+					text: "The Cinema was not saved",
+					icon: "info",
+					timer: 2000,
+					showConfirmButton: false
+				});
+			}
+		});
+	});
+</script>
+@section Scripts {
+	<partial name="_ValidationScriptsPartial" />
+}

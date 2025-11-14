@@ -1,0 +1,179 @@
+﻿@using CinemaBooking.ViewModel
+@{
+    ViewData["Title"] = "Create Movie";
+}
+
+@model Movie
+
+<div data-aos="fade-up" class="container my-5">
+    <div class="card shadow-lg border-0 rounded-4">
+        <div class="card-header bg-primary text-white fw-bold fs-5 d-flex justify-content-between align-items-center">
+            <span>Create New Movie</span>
+
+            <a href="/Admin/Movie/Index" title="Back to List"
+               class="icon-btn d-flex align-items-center justify-content-center">
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     width="28"
+                     height="28"
+                     viewBox="0 0 24 24"
+                     class="icon-plus">
+                    <path d="M15 18L9 12L15 6" stroke-width="1.5"></path>
+                </svg>
+            </a>
+        </div>
+
+        <div class="card-body p-4">
+            <form id="movieForm" asp-action="Create" method="post" enctype="multipart/form-data">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Movie Name</label>
+                        <input  class="form-control" placeholder="Enter movie name" asp-for="Name"/>
+                        <span asp-validation-for="Name" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Price</label>
+                        <input class="form-control" type="number" placeholder="Enter price" asp-for="Price" min="0" />
+                        <span asp-validation-for="Price" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Description</label>
+                        <textarea class="form-control" rows="3" placeholder="Enter movie description" asp-for="Description"></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Status</label>
+                        <select asp-for="Status" class="form-select">
+                            <option value="true">Available</option>
+                            <option value="false">Not Available</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Release Date</label>
+                        <input type="date" class="form-control" asp-for="DateTime" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Main Image</label>
+                        <input type="file" class="form-control" asp-for="MainImage" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Sub Images</label>
+                        <input type="file" multiple class="form-control" asp-for="SubImages" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Category</label>
+                        <select asp-for="CategoryId" class="form-select">
+                            <option value="">-- Select Category --</option>
+                            @foreach (var item in ViewBag.Categories)
+                            {
+                                <option value="@item.Id">@item.Name</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Cinema</label>
+                        <select asp-for="CinemaId" class="form-select">
+                            <option value="">-- Select Cinema --</option>
+                            @foreach (var item in ViewBag.Cinemas)
+                            {
+                                <option value="@item.Id">@item.Name</option>
+                            }
+                        </select>
+                    </div>
+
+
+                    <div class="col-12">                     
+                            <label class="form-label fw-semibold mb-0">Actors</label>
+
+                        <select asp-for="Actors" asp-items="ViewBag.ActorsList" multiple class="form-select mt-2">
+                        </select>
+                        <small class="text-muted">Hold Ctrl (or Cmd) to select multiple actors</small>
+                    </div>
+
+                </div>
+
+                <div class="text-end mt-4">
+                    <button type="submit" class="btn btn-success px-4">Save Movie</button>
+                    <a href="/Movies" class="btn btn-secondary px-4">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .icon-btn {
+        background: white;
+        border-radius: 50%;
+        width: 38px;
+        height: 38px;
+        transition: all 0.3s ease;
+    }
+
+        .icon-btn:hover {
+            background: #0d6efd;
+            transform: rotate(90deg);
+        }
+
+            .icon-btn:hover path {
+                stroke: white;
+            }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+@section Scripts {
+    <script>
+        document.getElementById("movieForm").addEventListener("submit", function (e) {
+
+            var form = $(this);
+            var name = $("input[name='Name']").val().trim();
+            var image = $("input[name='Image']").val();
+
+            if (!form.valid() || name === "" || image === "") {
+                return;
+            }
+
+            Swal.fire({
+                title: "Are you sure you want to save this Actor?",
+                text: "The Actor will be saved now",
+                icon: "question",
+                showCancelButton: true,
+                confirmButtonText: "Yes, save it",
+                cancelButtonText: "Cancel"
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    Swal.fire({
+                        title: "Saved successfully",
+                        text: "The Actor has been added",
+                        icon: "success",
+                        timer: 1500,
+                        showConfirmButton: false
+                    }).then(() => {
+                        form.off('submit').submit();
+                    });
+                } else {
+                    Swal.fire({
+                        title: "Cancelled",
+                        text: "The Actor was not saved",
+                        icon: "info",
+                        timer: 1500,
+                        showConfirmButton: false
+                    });
+                }
+            });
+        });
+    </script>
+
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
+

@@ -1,0 +1,74 @@
+﻿@model CinemaBooking.ViewModel.RegisterVM
+
+@{
+    ViewData["Title"] = "Register";
+}
+
+<link rel="stylesheet" href="~/css/Register.css" asp-append-version="true" />
+
+<div class="container d-flex justify-content-center align-items-center mt-5 mb-5">
+    <div class="card shadow-lg p-4 form-card">
+        <h2 class="text-center mb-4 text-primary fw-bold">Create Your Account</h2>
+
+        <form asp-action="Register" class="form">
+            <p class="title mb-3">Register</p>
+
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label w-100">
+                        <input asp-for="FirstName" class="input form-control" required />
+                        <span class="floating-label">Firstname</span>
+                        <span asp-validation-for="FirstName" class="text-danger small"></span>
+                    </label>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label w-100">
+                        <input asp-for="LastName" class="input form-control" required />
+                        <span class="floating-label">Lastname</span>
+                        <span asp-validation-for="LastName" class="text-danger small"></span>
+                    </label>
+                </div>
+            </div>
+
+            <label class="form-label mt-3 w-100">
+                <input asp-for="UserName" class="input form-control" required />
+                <span class="floating-label">UserName</span>
+                <span asp-validation-for="UserName" class="text-danger small"></span>
+            </label>
+
+            <label class="form-label mt-3 w-100">
+                <input asp-for="Email" class="input form-control" required />
+                <span class="floating-label">Email</span>
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </label>
+
+            <label class="form-label mt-3 w-100">
+                <input asp-for="Password" class="input form-control" required />
+                <span class="floating-label">Password</span>
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </label>
+
+            <label class="form-label mt-3 w-100">
+                <input asp-for="ConfermPassword" class="input form-control" required />
+                <span class="floating-label">Confirm password</span>
+                <span asp-validation-for="ConfermPassword" class="text-danger small"></span>
+            </label>
+
+            <button type="submit" class="btn btn-primary w-100 mt-4 py-2 fw-semibold submit">
+                Submit
+            </button>
+
+            <p class="signin text-center mt-3">
+                Already have an account? 
+                <a asp-action="Login" class="text-decoration-none fw-bold">Signin</a>
+            </p>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
