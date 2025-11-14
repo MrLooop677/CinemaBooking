@@ -1,48 +1,45 @@
-﻿using CinemaBooking.DataAccess;
 using CinemaBooking.Models;
+using CinemaBooking.Services.Interfaces;
 using CinemaBooking.ViewModel;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
-using System.Diagnostics;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace CinemaBooking.Controllers
 {
     public class MovieController : Controller
     {
-        private readonly ILogger<MovieController> _logger;
-        private readonly ApplicationDbContext _context;
+        private readonly IMovieService _movieService;
+        private readonly ICategoryService _categoryService;
+        private readonly ICinemaService _cinemaService;
+        private readonly IActorService _actorService;
 
-        public MovieController(ILogger<MovieController> logger)
+        public MovieController(IMovieService movieService, ICategoryService categoryService, ICinemaService cinemaService, IActorService actorService)
         {
-            _logger = logger;
-            _context = new ApplicationDbContext();
+            _movieService = movieService;
+            _categoryService = categoryService;
+            _cinemaService = cinemaService;
+            _actorService = actorService;
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
-
-            var movies = _context.Movies
-                .Include(m => m.Category)
-                .Include(m => m.Cinema)
-                .ToList();
-
+            var movies = await _movieService.GetAllAsync();
             return View(movies);
         }
 
         [HttpGet]
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
-
-
-            var cinemas = _context.Cinemas.ToList();
-            var categories = _context.Categories.ToList();
-            var actors = _context.Actors.ToList();
+            var cinemas = await _cinemaService.GetAllAsync();
+            var categories = await _categoryService.GetAllAsync();
+            var actors = await _actorService.GetAllAsync();
 
             var movieVM = new MovieVM
             {
-                Categories = categories,
-                Cinemas = cinemas
+                Categories = categories.ToList(),
+                Cinemas = cinemas.ToList()
             };
 
             ViewBag.ActorsList = actors.Select(a => new SelectListItem
@@ -55,85 +52,36 @@ namespace CinemaBooking.Controllers
         }
 
         [HttpPost]
-        public IActionResult Create(Movie movie, IFormFile Img, List<IFormFile> SubImgs, List<int> Actors)
+        public async Task<IActionResult> Create(Movie movie, IFormFile? Img, List<IFormFile>? SubImgs, List<int>? Actors)
         {
-            if (Img != null && Img.Length > 0)
-            {
-                var fileName = Guid.NewGuid().ToString() + Path.GetExtension(Img.FileName);
-                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images", fileName);
+            if (!ModelState.IsValid) return View(movie);
 
-                using (var stream = System.IO.File.Create(filePath))
-                {
-                    Img.CopyTo(stream);
-                }
-
-                movie.MainImage = fileName;
-            }
-
-            if (SubImgs != null && SubImgs.Count > 0)
-            {
-                movie.SubImages = new List<string>();
-
-                foreach (var subImg in SubImgs)
-                {
-                    var fileName = Guid.NewGuid().ToString() + Path.GetExtension(subImg.FileName);
-                    var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images/MovieSubImg", fileName);
-
-                    using (var stream = System.IO.File.Create(filePath))
-                    {
-                        subImg.CopyTo(stream);
-                    }
-
-                    movie.SubImages.Add(fileName);
-                }
-            }
-
-            _context.Movies.Add(movie);
-            _context.SaveChanges();
-
-            if (Actors != null && Actors.Count > 0)
-            {
-                foreach (var actorId in Actors)
-                {
-                    var movieActor = new MovieActor
-                    {
-                        MovieId = movie.Id,
-                        ActorId = actorId
-                    };
-                    _context.MovieActors.Add(movieActor);
-                }
-                _context.SaveChanges();
-            }
-            return RedirectToAction("Index");
-
+            await _movieService.CreateAsync(movie, Img, SubImgs, Actors);
+            return RedirectToAction(nameof(Index));
         }
 
-        public IActionResult Details(int id)
+        public async Task<IActionResult> Details(int id)
         {
-            var movie = _context.Movies
-                .Include(m => m.Category)
-                .Include(m => m.Cinema)
-                .Include(m => m.MovieActors)
-                    .ThenInclude(ma => ma.Actor)
-                .FirstOrDefault(m => m.Id == id);
-
-            if (movie == null)
-                return NotFound();
+            var movie = await _movieService.GetByIdAsync(id);
+            if (movie == null) return NotFound();
 
             TempData["success"] = "Saved successfully";
             return View(movie);
         }
 
         [HttpGet]
-        public IActionResult Edit(int id)
+        public async Task<IActionResult> Edit(int id)
         {
-            var movie = _context.Movies.FirstOrDefault(m => m.Id == id);
-            if (movie == null)
-                return NotFound();
+            var movie = await _movieService.GetByIdAsync(id);
+            if (movie == null) return NotFound();
 
-            ViewBag.Categories = _context.Categories.ToList();
-            ViewBag.Cinemas = _context.Cinemas.ToList();
-            ViewBag.ActorsList = _context.Actors.Select(a => new SelectListItem
+            var categories = await _categoryService.GetAllAsync();
+            var cinemas = await _cinemaService.GetAllAsync();
+            var actors = await _actorService.GetAllAsync();
+
+            ViewBag.Categories = categories.ToList();
+            ViewBag.Cinemas = cinemas.ToList();
+            ViewBag.ActorsList = actors.Select(a => new SelectListItem
             {
                 Value = a.Id.ToString(),
                 Text = a.Name
@@ -143,72 +91,20 @@ namespace CinemaBooking.Controllers
         }
 
         [HttpPost]
-        public IActionResult Edit(Movie movie, IFormFile Img, List<IFormFile> SubImgs)
+        public async Task<IActionResult> Edit(Movie movie, IFormFile? Img, List<IFormFile>? SubImgs, List<int>? Actors)
         {
-            var existingMovie = _context.Movies.FirstOrDefault(m => m.Id == movie.Id);
-            if (existingMovie == null)
-                return NotFound();
+            if (!ModelState.IsValid) return View(movie);
 
-            existingMovie.Name = movie.Name;
-            existingMovie.Description = movie.Description;
-            existingMovie.Price = movie.Price;
-            existingMovie.CinemaId = movie.CinemaId;
-            existingMovie.CategoryId = movie.CategoryId;
-
-            if (Img != null && Img.Length > 0)
-            {
-                var fileName = Guid.NewGuid().ToString() + Path.GetExtension(Img.FileName);
-                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images", fileName);
-
-                using (var stream = System.IO.File.Create(filePath))
-                {
-                    Img.CopyTo(stream);
-                }
-
-                existingMovie.MainImage = fileName;
-            }
-
-            if (SubImgs != null && SubImgs.Count > 0)
-            {
-                existingMovie.SubImages = new List<string>();
-
-                foreach (var subImg in SubImgs)
-                {
-                    var fileName = Guid.NewGuid().ToString() + Path.GetExtension(subImg.FileName);
-                    var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/images/MovieSubImg", fileName);
-
-                    using (var stream = System.IO.File.Create(filePath))
-                    {
-                        subImg.CopyTo(stream);
-                    }
-
-                    existingMovie.SubImages.Add(fileName);
-                }
-            }
-
-            _context.SaveChanges();
-            return RedirectToAction("Index");
+            await _movieService.UpdateAsync(movie, Img, SubImgs, Actors);
+            return RedirectToAction(nameof(Index));
         }
 
         [HttpPost]
-        public IActionResult Delete(int id)
+        public async Task<IActionResult> Delete(int id)
         {
-            var movie = _context.Movies.FirstOrDefault(m => m.Id == id);
-            if (movie == null)
-                return NotFound();
-
-            _context.Movies.Remove(movie);
-            _context.SaveChanges();
-
+            await _movieService.DeleteAsync(id);
             TempData["success"] = "Movie deleted successfully!";
-            return RedirectToAction("Index");
-        }
-
-
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
-        {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+            return RedirectToAction(nameof(Index));
         }
     }
 }

@@ -1,3 +1,8 @@
+using CinemaBooking.DataAccess;
+using CinemaBooking.Services;
+using CinemaBooking.Services.Interfaces;
+using Microsoft.EntityFrameworkCore;
+
 namespace CinemaBooking
 {
     public class Program
@@ -8,7 +13,14 @@ namespace CinemaBooking
 
             // Add services to the container.
             builder.Services.AddControllersWithViews();
-
+            builder.Services.AddScoped<IFileService, FileService>();
+            builder.Services.AddScoped<IActorService, ActorService>();
+            builder.Services.AddScoped<ICategoryService, CategoryService>();
+            builder.Services.AddScoped<ICinemaService, CinemaService>();
+            builder.Services.AddScoped<IMovieService, MovieService>();
+            // register ApplicationDbContext
+            builder.Services.AddDbContext<ApplicationDbContext>(options =>
+                options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
             var app = builder.Build();
 
             // Configure the HTTP request pipeline.

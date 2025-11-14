@@ -1,80 +1,58 @@
-﻿using CinemaBooking.DataAccess;
 using CinemaBooking.Models;
+using CinemaBooking.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using System.Threading.Tasks;
 
 namespace CinemaBooking.Controllers
 {
     public class CategoryController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly ICategoryService _categoryService;
 
-        public CategoryController()
+        public CategoryController(ICategoryService categoryService)
         {
-            _context = new ApplicationDbContext();
+            _categoryService = categoryService;
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
-            var categories = _context.Categories.ToList();
+            var categories = await _categoryService.GetAllAsync();
             return View(categories);
         }
 
         [HttpGet]
-        public IActionResult Create()
-        {
-            return View();
-        }
+        public IActionResult Create() => View();
 
         [HttpPost]
-        public IActionResult Create(Category category)
+        public async Task<IActionResult> Create(Category category)
         {
-            if (ModelState.IsValid)
-            {
-                _context.Categories.Add(category);
-                _context.SaveChanges();
-                return RedirectToAction("Index");
-            }
-            return View(category);
+            if (!ModelState.IsValid) return View(category);
+
+            await _categoryService.CreateAsync(category);
+            return RedirectToAction(nameof(Index));
         }
 
         [HttpGet]
-        public IActionResult Edit(int id)
+        public async Task<IActionResult> Edit(int id)
         {
-            var category = _context.Categories.FirstOrDefault(c => c.Id == id);
-            if (category == null)
-                return NotFound();
-
+            var category = await _categoryService.GetByIdAsync(id);
+            if (category == null) return NotFound();
             return View(category);
         }
 
         [HttpPost]
-        public IActionResult Edit(Category category)
+        public async Task<IActionResult> Edit(Category category)
         {
-            if (ModelState.IsValid)
-            {
-                var existingCategory = _context.Categories.FirstOrDefault(c => c.Id == category.Id);
-                if (existingCategory == null)
-                    return NotFound();
+            if (!ModelState.IsValid) return View(category);
 
-                existingCategory.Name = category.Name;
-                _context.Categories.Update(existingCategory);
-                _context.SaveChanges();
-
-                return RedirectToAction("Index");
-            }
-            return View(category);
+            await _categoryService.UpdateAsync(category);
+            return RedirectToAction(nameof(Index));
         }
 
-        public IActionResult Delete(int id)
+        public async Task<IActionResult> Delete(int id)
         {
-            var category = _context.Categories.FirstOrDefault(c => c.Id == id);
-            if (category != null)
-            {
-                _context.Categories.Remove(category);
-                _context.SaveChanges();
-            }
-
-            return RedirectToAction("Index");
+            await _categoryService.DeleteAsync(id);
+            return RedirectToAction(nameof(Index));
         }
     }
 }
